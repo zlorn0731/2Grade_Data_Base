@@ -2652,69 +2652,102 @@ CREATE TABLE 파일 (
 
 ### 이해도 확인 문제
 ```text
-[문제 1] 날짜와 시간 데이터 타입 5가지를 작성하시오.
+[문제 1] 날짜와 시간 데이터 타입 5가지를 작성하시오. △
+
+[답] datetime, stamptime, date, time, year
+
+[해설]
+stamptime → timestamp
+
+[문제 2] DATETIME과 TIMESTAMP의 차이점을 설명하시오. △
 
 [답]
+DATETIME : 시간대에 영향을 받지 않음, 입력값 그대로만 저장
+TIMESTAMP : 조회 시 설정된 시간대에 맞게 변환, 시간이 지금의 시간과 맞춰지게 계속 변환
+
+[해설]
+DATETIME : 입력된 값을 그대로 저장하며 시간대에 영향을 받지 않는다.
+TIMESTAMP : UTC를 기준으로 저장하며 조회할 때 설정된 시간대에 맞게 변환된다.
 
 
-[문제 2] DATETIME과 TIMESTAMP의 차이점을 설명하시오.
+[문제 3] TIMESTAMP가 시간을 저장하는 기준 시점을 작성하시오. ❌
 
-[답]
-DATETIME :
-TIMESTAMP :
+[답] 1970-00-00 00:00:00
 
-
-[문제 3] TIMESTAMP가 시간을 저장하는 기준 시점을 작성하시오.
-
-[답]
+[오답 풀이] 1970-01-01 00:00:00 UTC
 
 
-[문제 4] DEFAULT CURRENT_TIMESTAMP의 역할을 설명하시오.
+[문제 4] DEFAULT CURRENT_TIMESTAMP의 역할을 설명하시오. ⭕
 
-[답]
-
-
-[문제 5] ON UPDATE CURRENT_TIMESTAMP의 역할을 설명하시오.
-
-[답]
+[답] 입력값이 따로 있지 않으면 현재의 날짜와 시간으로 설정됨
 
 
-[문제 6] LOB와 BLOB의 영어 풀네임을 작성하시오.
+[문제 5] ON UPDATE CURRENT_TIMESTAMP의 역할을 설명하시오. ⭕
 
-[답]
-LOB :
-BLOB :
+[답] 갱신된 입력값의 현재 시간으로 설정됨
 
 
-[문제 7] BLOB 데이터 타입 4가지를 작성하시오.
+[문제 6] LOB와 BLOB의 영어 풀네임을 작성하시오. ⭕
 
 [답]
+LOB : Large Object (대용량 객체)
+BLOB : Binary Large Object (대용량 이진 데이터)
 
 
-[문제 8] 각 데이터 타입의 최대 저장 용량을 작성하시오.
+[문제 7] BLOB 데이터 타입 4가지를 작성하시오. ⭕
+
+[답] tinyblob, blob, mediumblob, longblob
+
+
+[문제 8] 각 데이터 타입의 최대 저장 용량을 작성하시오. ⭕
 (근삿값으로 작성 가능)
 
 [답]
-TINYBLOB :
-BLOB :
-MEDIUMBLOB :
-LONGBLOB :
+TINYBLOB : 255b
+BLOB : 64kb
+MEDIUMBLOB : 16mb 
+LONGBLOB : 4gb
 
 
-[문제 9] BINARY, VARBINARY, BLOB의 차이점을 설명하시오.
+[문제 9] BINARY, VARBINARY, BLOB의 차이점을 설명하시오. ⭕
 
 [답]
-BINARY :
-VARBINARY :
-BLOB :
+BINARY : 고정 갈이 이진 데이터
+VARBINARY : 가변 길이 이진 데이터
+BLOB : 대용량 이진 데이터
 
 
-[문제 10] SQL 작성 문제 : 다음 조건에 맞게 게시글 테이블을 생성하시오.
-| 열 이름 | 데이터 타입 | 제약조건 |
-|--------------------------------|
-| 게시글번호 | INT | 기본키, 자동 증가 |
-|    제목   | VARCHAR(100) | NOT NULL |
-|   이미지  |     BLOB     | 없음 |
-|   작성일  |   DATETIME   | 현재 날짜 및 시간 자동 저장 |
-|   수정일  | DATETIME | 현재 날짜 및 시간 자동 저장 및 갱신 |
-|   조회수  | INT | 부호 없음, 기본값 0 |
+[문제 10] SQL 작성 문제 : 다음 조건에 맞게 게시글 테이블을 생성하시오. ⭕
+|  열 이름  |  데이터 타입  |              제약조건              |
+|-------------------------------------------------------------|
+| 게시글번호 |      INT     |         기본키, 자동 증가         |
+|    제목   | VARCHAR(100) |             NOT NULL             |
+|   이미지  |     BLOB     |               없음                |
+|   작성일  |   DATETIME   |     현재 날짜 및 시간 자동 저장     |
+|   수정일  |   DATETIME   | 현재 날짜 및 시간 자동 저장 및 갱신 |
+|   조회수  |      INT     |         부호 없음, 기본값 0        |
+
+[답]
+create table 게시글 (
+  게시글번호 int auto_increment,
+  제목 varchar(100) not null,
+  이미지 blob,
+  작성일 datetime default current_timestamp,
+  수정일 datetime default current_timestamp
+    on update current_timestamp,
+  조회수 int unsigned default 0,
+  primary key (게시글번호)
+);
+```
+
+### 대용량 객체 (TEXT, BLOB)
+- 1. 대용량 텍스트 데이터 (TEXT)
+  - 앞 페이지에서 배운 BLOB은 이미지, 동영상, 사운드 등의 대용량 이진 데이터를 저장하는 데이터 타입
+  - 이번에 배우는 TEXT는 대용량 텍스트 데이터를 저장하기 위한 데이터 타입
+    - 문자셋(Character Set)을 가짐
+    - 콜레이션(Collation)을 가짐
+- 
+| 데이터 타입 | 최대 저장 용량 |
+|-------------|---------------|
+| TINYINT | 255B |
+| TEXT | 66,535B (
