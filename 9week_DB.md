@@ -2796,3 +2796,173 @@ CREATE TABLE 게시글 (
     작성일 DATETIME DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (게시글번호)
 );
+
+[게시글 테이블]
+      |
+      +-- 게시글번호 : INT
+      +-- 제목       : VARCHAR
+      +-- 내용       : TEXT (대용량 문자열)
+      +-- 이미지     : BLOB (대용량 이진 데이터)
+      +-- 작성일     : DATETIME
+```
+
+### TEXT, BLOB 사용 시 주의사항 ⭐
+```text
+(1) 임시 테이블 생성
+임시 테이블에 TEXT나 BLOB 타입이 필요하면 메모리가 아닌 디스크에 생성하게 됨
+
+        메모리                                    디스크                        
+- 상대적으로 빠름                   - 상대적으로 느림 
+- 일반적인 메모리 임시 테이블        - TEXT, BLOB을 포함한 임시 테이블 (강의자료 기준)
+
+디스크 접근은 일반적으로 메모리 접근보다 느리기 때문에 검색 성능이 저하될 수 있음
+
+참고로 실제 최신 MySQL에서는 버전 및 임시 테이블 스토리지 엔진에 따라 메모리에서도
+TEXT나 BLOB을 처리 가능
+
+
+(2) SELECT * 사용을 피하는 것이 좋음
+TEXT, BLOB 칼럼이 포함된 테이블에서는 SELECT * FROM ... 형태의 쿼리를 사용하지 않는 것이 좋음
+
+[예시]
+| 게시글번호 |    제목    |  내용(TEXT)  | 이미지(BLOB) |
+|-----------------------------------------------------|
+|     1     |  공지사항  | 대용량 텍스트 | 이미지 데이터 |
+|     2     | 자유게시글 | 대용량 텍스트 | 이미지 데이터 |
+
+[권장하지 않는 방법]
+select * from 게시글;
+
+[조회 대상]
+게시글번호  O
+제목        O
+내용        O
+이미지      O
+
+필요하지 않은 대용량 데이터까지 모두 조회하게 됨
+
+[권장하는 방법]
+SELECT 게시글번호, 제목
+FROM 게시글;
+
+[조회 대상]
+게시글번호  O
+제목        O
+내용        X
+이미지      X
+
+필요한 칼럼만 조회하여 불필요한 데이터 처리를 줄일 수 있음
+
+
+(3) CAST(), SUBSTRING() 함수 사용
+필요한 경우 CAST(), SUBSTRING() 함수를 이용하여 CHAR, VARCHAR 형태로 변환하거나 일부 문자열만 조회 할 수 있음
+
+[이해를 위한 추가 예제]
+
+SELECT CAST(내용 AS CHAR(100))
+FROM 게시글;
+- 내용을 CHAR 형태로 변환하여 조회함
+
+SELECT SUBSTRING(내용, 1, 100)
+FROM 게시글;
+- 내용의 첫 번째 문자부터 100개의 문자를 조회함
+
+|     함수     |        역할        |
+|----------------------------------|
+|    CAST()   |   데이터 타입 변환   |
+| SUBSTRING() | 문자열의 일부분 추출 |
+```
+
+### 이해도 확인 문제
+```text
+[문제 1] TEXT 데이터 타입이란 무엇인가? ⭕
+
+[답] 대용량 텍스트 데이터
+
+
+[문제 2] TEXT 데이터 타입이 가지는 문자열 관련 설정 2가지를 작성하시오. ❌
+
+[답] char, varchar
+
+[오답 풀이]
+문자셋(character set)
+콜레이션(collation)
+
+
+[문제 3] TEXT 데이터 타입 4가지를 작성하시오. ⭕
+
+[답] tinytext, text, mediumtext, longtext
+
+
+[문제 4] 각 데이터 타입의 최대 저장 용량을 작성하시오. ⭕
+(근삿값으로 작성 가능)
+
+[답]
+TINYTEXT : 255b
+TEXT : 64kb
+MEDIUMTEXT : 16mb
+LONGTEXT : 4gb
+
+
+[문제 5] Oracle에서 대용량 텍스트 데이터를 저장하는  데이터 타입과 영어 풀네임을 작성하시오. ⭕
+
+[답] clob : character large object
+
+
+[문제 6] 다음 데이터 타입의 특징을 작성하시오. ⭕
+
+[답]
+CHAR : 고정 문자열 길이 
+VARCHAR : 가변 문자열 길이
+TEXT : 대용량 텍스트 데이터
+BINARY : 고정 이진 데이터 길이
+VARBINARY : 가변 이진 데이터 길이
+BLOB : 대용량 이진 데이터
+
+
+[문제 7] 강의자료에 따르면 임시 테이블에 TEXT 또는 BLOB 타입이 필요할 경우 어디에 생성되는가? ⭕
+
+[답] 디스크
+
+
+[문제 8] TEXT, BLOB 칼럼이 포함된 테이블에서 SELECT * FROM ... 형태의 쿼리를 피해야 하는 이유는? ⭕
+
+[답] 필요하지 않은 데이터들 까지 조회됨
+
+
+[문제 9] TEXT, BLOB 데이터를 변환하거나 일부만 조회하기 위해 사용하는 함수 2가지를 작성하시오. ⭕
+
+[답] cast(), substring()
+
+
+[문제 10] SQL 작성 문제 : 다음 조건에 맞게 상품 테이블을 생성하시오. △
+| 열 이름 | 데이터 타입 | 제약조건 |
+|--------------------------------|
+| 상품번호 | int | 기본키, 자동 증가 |
+| 상품명 | varchar(50) | not null |
+| 상품설명 | text | not null |
+| 상품이미지 | mediumblob | 없음 |
+| 가격 | int | 부호 없음, 기본값 0 |
+| 등록시간 | datetime | 현재 날짜 및 시간 자동 저장 |
+| 수정시간 | datetime | 현재 날짜 및 시간 자동 저장 및 갱신 |
+
+테이블의 기본 문자셋은 utf8, 기본 콜레이션은 utf8_general_ci로 설정하시오
+
+[답]
+create table 상품 (
+  상품번호 int auto_increment,
+  상품명 varchar(50) not null,
+  상품설명 text not null,
+  상품이미지 mediumblob,
+  가격 int unsigned default 0,
+  등록시간 datetime default current_timestamp,
+  수정시간 datetime default current_timestamp
+    on update current_timestamp,
+  primary key (상품번호)
+)
+character set utf8
+collate utf8_general_ci;
+```
+
+##### ✍️작성자: 박지안
+##### 🗓️ 작업일: 2026-11-30
