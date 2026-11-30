@@ -1307,6 +1307,7 @@ Grade : 0 이상 100 이하
 
 ### 데이터 타입 - 숫자(정수)
 - 정수형 데이터 타입
+- 
 | 데이터 타입 | 크기 | 표현 가능 범위 |
 |-------------|-----|----------------|
 | tinyint | 1Byte | -128 ~ 127 |
@@ -1314,3 +1315,137 @@ Grade : 0 이상 100 이하
 | mediunmint | 3Byte | -8,388,608 ~ 8,388,607 |
 | int, integer | 4Byte | -2,147,483,648 ~ 2,147,483,647 |
 | bigint | 8Byte | -2⁶³ ~ 2⁶³-1 |
+```text
+TINYINT   : 1Byte
+SMALLINT  : 2Byte
+MEDIUMINT : 3Byte
+INT       : 4Byte
+BIGINT    : 8Byte
+
+1Byte = 8bit
+```
+
+### unsigned ⭐
+- 부호 없는 정수를 의미하며, 음수를 저장하지 않고 0이상의 정수만 저장할 수 있음
+```sql
+int unsigned
+```
+- signed와 unsigned 비교
+- 
+| 데이터 타입 | signed(기본) | unsigned |
+|-------------|--------------|----------|
+| tinyint | -128 ~ 127 | 0 ~ 255 |
+| smallint | -32,768 ~ 32,767 | 0 ~ 65,535 |
+| int | -2,147,483,648 ~ 2,147,483,647 | 0 ~ 4,294,967,295 |
+  - usigned의 최대값 : signed 최대값 * 2 + 1
+
+### auto_increment (자동 증가) ⭐
+- null을 입력하면 자동으로 번호가 부여됨
+- 기본 설정에서는 1부터 1씨구 증가함
+- 하나의 테이블에 하나의 열만 지정 가능함
+
+```sql
+[이해를 위한 추가 예제]
+
+CREATE TABLE 학생 (
+    학번 INT AUTO_INCREMENT,
+    이름 VARCHAR(20),
+    PRIMARY KEY(학번)
+);
+
+INSERT INTO 학생 VALUES(NULL, '김철수');
+INSERT INTO 학생 VALUES(NULL, '이영희');
+INSERT INTO 학생 VALUES(NULL, '박민수');
+
+
+[학생 테이블]
+
+        ↓ insert into 학생 values(null, '김철수')
+
+| 학번(PK) |  이름  |
+|------------------|
+|    1    | 김철수 |
+
+        ↓ insert into 학생 values(null, '이영희')
+
+| 학번(PK) |  이름  |
+|------------------|
+|    1    | 김철수 |
+|    2    | 이영희 |
+
+        ↓ insert into 학생 values(null, '박민')
+
+| 학번(PK) |  이름  |
+|------------------|
+|    1    | 김철수 |
+|    2    | 이영희 |
+|    3    | 박민수 |
+
+insert를 실행하면 학번이 자동으로 부여됨
+```
+
+### serial
+- 여러 제약조건이 포함된 데이터 타입의 별칭
+```sql
+serial
+
+다음과 동일한 의미를 가지고 있음
+
+bigint unsigned not null auto_increment unique
+```
+- 
+| 구성 요소 | 의미 |
+|-----------|------|
+| bigint | 8Byte 정수 |
+| unsigned | 부호 없는 정수 |
+| not null | null값 저장 불가 |
+| auto_increment | 자동 증가 |
+| unique | 중복 불가 |
+  - 주의 : serial에는 primary key가 포함되어 있지 않음
+
+### 이해도 확인 문제
+```text
+[문제 1] TINYINT, SMALLINT, MEDIUMINT, INT, BIGINT의 저장 공간 크기를 각각 작성하시오.
+
+[답] 1, 2, 3, 4, 8(Byte)
+
+
+[문제 2] TINYINT의 표현 가능 범위를 작성하시오.
+
+[답] 
+
+
+[문제 3] UNSIGNED 옵션의 의미를 설명하시오.
+
+[답]
+
+
+[문제 4] TINYINT UNSIGNED의 표현 가능 범위를 작성하시오.
+
+[답]
+
+
+[문제 5] INT UNSIGNED에 -100을 정상적으로 저장할 수 있는가?
+
+[답] 
+
+
+[문제 6] AUTO_INCREMENT의 역할을 설명하시오.
+
+[답] 기본적으로 1부터 1씩 자동 증가
+
+
+[문제 7] 하나의 테이블에 AUTO_INCREMENT를 여러 개 지정할 수 있는가?
+
+[답] 테이블당 하나의 열만 지정 가능
+
+
+[문제 8] SERIAL과 동일한 의미를 가지는 데이터 타입과
+제약조건을 모두 작성하시오.
+
+[답] 
+
+
+[문제 9] SERIAL에는 PRIMARY KEY 제약조건이 포함되어 있는가?
+
+[답] 
