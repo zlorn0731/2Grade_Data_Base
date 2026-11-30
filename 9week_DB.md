@@ -1225,4 +1225,92 @@ check(점수 >= 0 and 점수 <= 100)
 데이터 타입과 check 조건을 지정해야 함
 ```
 
-### 오답 확인 문제 부터 필요
+### 오답 확인 문제 
+```text
+[문제 1] check 작성 : 재고량이 0이상 500이하가 되도록 check 제약조건을 작성하시오. ⭕
+
+[답]
+check (재고량 >= 0 and 재고량 <= 500)
+
+
+[문제 2] 테이블 생성 : 다음 조건에 맞게 주문 테이블을 생성하시오. ⭕
+|    열 이름   |  데이터 타입 |   제약조건   |
+|------------------------------------------|
+|   주문번호   |     int     |     기본키    |
+|  고객아이디  | varchar(20) |     외래키    |
+|   주문수량   |     int     | 1이상 100이하 |
+- 고객아이디는 고객 테이블의 고객아이디를 참조
+- 참조 대상 삭제 시 restrict 적용
+- 참조 대상 갱신 시 cascade 적용
+
+[답]
+create table 주문 (
+  주문번호 int,
+  고객아이디 varchar(20),
+  주문수량 int,
+  primary key (주문번호),
+  foreign key (고객아이디) references 고객(고객아이디)
+    on delete restrict
+    on update cascade,
+  check (주문수량 >= 1 and 주문수량 <= 100)
+);
+```
+
+### 테이블 생성 예제
+```sql
+[ENROL(등록) 테이블]
+
+CREATE TABLE ENROL (
+    Sno INT NOT NULL,
+    Cno CHAR(6) NOT NULL,
+    Grade INT,
+    PRIMARY KEY(Sno, Cno),
+    FOREIGN KEY(Sno) REFERENCES STUDENT(Sno)
+        ON DELETE CASCADE
+        ON UPDATE CASCADE,
+    CHECK(Grade >= 0 AND Grade <= 100)
+);
+```
+- 속성 분석
+- 
+| 속성 | 의미 | 데이터 타입 |
+|------|------|------------|
+| Sno | 학번 | int |
+| Cno | 과목번호 | char(6) |
+| Grade | 성적 | int |
+```text
+[STUDENT 릴레이션]
+(Sno(PK), ...)
+    ↑
+    │ 참조
+    │
+[ENROL 릴레이션]
+(Sno, Cno, Grade)
+ └───┬───┘
+   복합 기본키
+
+Sno : 기본키 구성 속성 + 외래키
+Cno : 기본키 구성 속성
+Grade : 0 이상 100 이하
+```
+- 제약조건 분석
+- 
+| 제약조건 | 의미 |
+|----------|-----|
+| not null | null값 입력 불가 |
+| primary key(Sno, Cno) | 복합 기본키 지정 |
+| foreign key(Sno) | Sno를 외래키로 지정 |
+| references STUDENT(Sno) | STUDENT의 Sno 참조 |
+| on delete cascade | 연쇄 삭제 |
+| on update cascade | 연쇄 갱신 |
+| check | 성적 범위 제한 |
+
+### 데이터 타입 - 숫자(정수)
+- 정수형 데이터 타입
+| 데이터 타입 | 크기 | 표현 가능 범위 |
+|-------------|-----|----------------|
+| tinyint | 1Byte | -128 ~ 127 |
+| smallint | 2Byte | -32,768 ~ 32,767 | 
+| mediunmint | 3Byte | -8,388,608 ~ 8,388,607 |
+| int, integer | 4Byte | -2,147,483,648 ~ 2,147,483,647 |
+| bigint | 8Byte | -2⁶³ ~ 2⁶³-1 |
