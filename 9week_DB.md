@@ -2750,4 +2750,49 @@ create table 게시글 (
 | 데이터 타입 | 최대 저장 용량 |
 |-------------|---------------|
 | TINYINT | 255B |
-| TEXT | 66,535B (
+| TEXT | 66,535B (약 64KB)
+| MEDIUMTEXT | 16,777,215B (약 16MB) |
+| LONGTEXT | 4,294,295B (약 4GB) |
+  - Oracle : CLOB(Character Large Object)을 사용
+
+### CHAR, VARCHAR, TEXT 비교
+- 
+| 데이터 타입 | 특징 |
+|------------|-------|
+| CHAR | 고정 길이 문자열 (최대 255자) |
+| VARCHAR | 가변 길이 문자열 |
+| TEXT | 대용량 텍스트 데이터 |
+```text
+[문자열 데이터]
+       |
+       +-- 고정 길이 : CHAR
+       |
+       +-- 가변 길이 : VARCHAR
+       |
+       +-- 대용량    : TEXT
+                        |
+                        +-- TINYTEXT
+                        +-- TEXT
+                        +-- MEDIUMTEXT
+                        +-- LONGTEXT
+```
+- BLOB과 함께 비교하기
+- 
+| 구분 | 문자열 데이터 | 이진 데이터 |
+|-------|--------------|------------|
+| 고정 길이 | CHAR | BINARY |
+| 가변 길이 | VARCHAR  VARBINARY |
+| 대용량 | TEXT | BLOB | 
+| Oracle 대용량 타입 | CLOB | BLOB |
+  - 저장 용량은 BLOB과 TEXT가 동일하니까 따로 외울 필요 X
+```sql
+[추가 sql 예제]
+
+CREATE TABLE 게시글 (
+    게시글번호 INT AUTO_INCREMENT,
+    제목 VARCHAR(100) NOT NULL,
+    내용 TEXT,
+    이미지 BLOB,
+    작성일 DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (게시글번호)
+);
