@@ -2272,4 +2272,449 @@ _bin : 'ABC' = 'abc' → FALSE
 결정하는 규칙이다.
 ```
 
-23페이지부터 필요
+### 문자셋 및 콜레이션 설정 예제
+```text
+character set : 문자셋 설정
+collate : 콜레이션 설정
+```
+```sql
+(1) 데이터베이스 단위 설정
+create database library character set euckr;
+
+create database library : library 데이터베이스 생성
+character set euckr : 기본 문자셋을 euckr로 설정
+
+[DATABASE : library]
+    문자셋 : euckr
+    콜레이션 : euckr의 기본 콜레이션
+
+콜레이션을 별도로 지정하지 않았으므로 해당 문자셋의 기본 콜레이션이 적용
+
+
+(2) 테이블 단위 설정
+
+create table t1 (...) character set utf8
+  collate utf8_general_ci;
+
+create table t1 : t1 테이블 생성
+character set utf8 : 문자셋을 utf8로 설정
+collate utf8_general_ci : 대소문자를 구분하지 않는 콜레이션 설정
+
+[TABLE : t1]
+    문자셋 : utf8
+    콜레이션 : utf8_general_ci
+
+    'ABC' = 'abc' → TRUE
+
+
+(3) 칼럼 단위 설정
+
+create table member (
+  id varchar(10) not null collate latin1_general_cs,
+  name varchar(20) not null collate utf8_bin,
+  email varchar(100) not null
+);
+
+|  칼럼 |     문자셋    |      콜레이션      |       특징       |
+|-------------------------------------------------------------|
+|   id  |    latin1    | latin1_general_cs |   대소문자 구분   |
+|  name |     utf8     |      utf8_bin     | 이진 값 기준 비교 |
+| email | 테이블 기본값 |    테이블 기본값   |   상위 설정 적용   |
+
+[TABLE : member]
+    |
+    +-- id
+    |     문자셋 : latin1
+    |     콜레이션 : latin1_general_cs
+    |
+    +-- name
+    |     문자셋 : utf8
+    |     콜레이션 : utf8_bin
+    |
+    +-- email
+          문자셋 : 상위 설정 적용
+          콜레이션 : 상위 설정 적용
+
+⭐ id와 name은 character set을 직접 지정하지 않았는데도 콜레이션에 연계된 문자셋이 자동으로 적용된다는 것
+```
+
+### 문자셋 및 콜레이션 설정 규칙 ⭐
+```sql
+(1) 문자셋과 콜레이션을 모두 설정한 경우
+
+character set utf8 collate utf8_general_ci
+
+[적용 결과]
+문자셋 : utf8
+콜레이션 : utf8_general_ci
+
+설정한 값을 그대로 적용함
+단, 서로 호환되는 문자셋과 콜레이션이어야 함
+
+
+(2) 문자셋만 설정한 경우
+
+character set euckr
+
+[적용 결과]
+문자셋 : euckr
+콜레이션 : euckr의 기본 콜레이션
+
+해당 문자셋의 기본 콜레이션이 자동으로 적용됨
+
+
+(3) 콜레이션만 설정한 경우
+
+collate latin1_general_cs
+
+[적용 결과]
+문자셋 : latin1
+콜레이션 : latin1_general_cs
+
+콜레이션과 연계된 문자셋이 자동으로 적용됨
+
+
+(4) 둘 다 설정하지 않은 경우
+상위 단위의 문자셋과 콜레이션이 적용됨
+
+[데이터베이스]
+       |
+       | 기본 설정 상속
+       v
+    [테이블]
+       |
+       | 기본 설정 상속
+       v
+     [칼럼]
+
+칼럼에 별도 설정이 없다면 테이블의 설정을 적용하고, 테이블에도 별도 설정이 없다면 데이터베이스의 설정을 적용함
+```
+- 설정 규칙 한눈에 정리
+- 
+| 문자셋 설정 | 콜레이션 설정 | 적용 결과 |
+|-------------|--------------|-----------|
+| O | O | 설정한 값 그대로 적용 |
+| O | X | 해당 문자셋의 기본 콜레이션 적용 |
+| X | O | 해당 콜레이션과 연계된 문자셋 적용 |
+| X | X | 상위 단위의 설정 적용 |
+
+### 이해도 확인 문제
+```text
+[문제 1] 문자셋을 설정할 때 사용하는 SQL 키워드는 무엇인가? ⭕
+
+[답] character set 문자셋이름
+
+
+[문제 2] 콜레이션을 설정할 때 사용하는 SQL 키워드는 무엇인가? ⭕
+
+[답] collate 콜레이션이름
+
+
+[문제 3] 문자셋과 콜레이션을 모두 설정하면 어떻게 적용되는가? ⭕
+
+[답] 그대로 적용
+
+
+[문제 4] 문자셋만 설정하면 콜레이션은 어떻게 결정되는가? △
+
+[답] 문자셋에 맞는 콜레이션으로 적용
+
+[해설] 해당 문자셋의 기본 콜레이션이 적용
+
+
+[문제 5] 콜레이션만 설정하면 문자셋은 어떻게 결정되는가? ⭕
+
+[답] 콜레이션에 맞는 문자셋 적용
+
+
+[문제 6] 문자셋과 콜레이션을 모두 설정하지 않으면 어떻게 적용되는가? ⭕
+
+[답] 상위 문자셋과 콜레이션으로 적용
+
+
+[문제 7] 다음 SQL문에서 적용되는 문자셋과 콜레이션의 특징을 작성하시오. △
+
+id VARCHAR(10) NOT NULL COLLATE latin1_general_cs
+
+[답]
+문자셋 : latin_general과 연계되는 문자셋
+콜레이션 : latin_general
+특징 : 대소문자 구분
+
+[해설]
+문자셋 : latin1
+콜레이션 : latin1_general_cs
+특징 : 대소문자 구분
+
+
+[문제 8] 다음 SQL문에서 적용되는 문자셋과 콜레이션의 특징을 작성하시오. △
+
+name VARCHAR(20) NOT NULL COLLATE utf8_bin
+
+[답]
+문자셋 : utf8_bin과 관련된 문자셋
+콜레이션 : utf8_bin
+특징 : 없음
+
+[해설]
+문자셋 : utf8
+콜레이션 : utf8_bin
+특징 : 문자 데이터의 바이트 값 비교
+
+
+[문제 9] SQL 작성 문제 : 다음 조건에 맞게 데이터베이스를 생성하시오. ⭕
+|       항목       |       조건       |
+|------------------------------------|
+| 데이터베이스 이름 |      school     |
+|      문자셋      |      utf8       |
+|     콜레이션     | utf8_general_ci |
+
+[답]
+create database school
+character set utf8
+collate utf8_general_ci;
+
+
+[문제 10] SQL 작성 문제 : 다음 조건에 맞게 회원 테이블을 생성하시오. △
+| 열 이름 |  데이터 타입  |               제약조건               |
+|--------------------------------------------------------------|
+| 회원번호 |     int     |            기본키, 자동 증가          |
+| 아이디 |  varchar(20) |  not null, unique, latin1_general_cs |
+|  이름  |  varchar(20) |           not null, utf8_bin         |
+| 이메일 | varchar(100) |                 unique               |
+
+테이블의 기본 문자셋은 utf8, 기본 콜레이션은 utf8_general_ci로 설정하시오.
+
+[답]
+create table 회원 (
+  회원번호 int auto_increment,
+  아이디 varchar(20) not null unique latin1_general_cs,
+  이름 varchar(20) not null utf8_bin,
+  이메일 varchar(100) unique,
+  primary key (회원번호),
+);
+
+[해설]
+create table 회원 (
+  회원번호 int auto_increment,
+  아이디 varchar(20) not null unique collate latin1_general_cs,
+  이름 varchar(20) not null collate utf8_bin,
+  이메일 varchar(100) unique,
+  primary key (회원번호),
+);
+character set utf8
+collate utf8_general_ci;
+```
+
+### 날짜/시간 데이터 타입
+- 
+| 데이터 타입 | 설명 | 형식 |
+|------------|------|------|
+| date | 날짜 | yyyy-mm-dd |
+| time | 시간 | hh:mm:ss |
+| datetime | 날짜 + 시간 | yyyy-mm-dd hh:mm:ss |
+| timestamp | 날짜 + 시간 | yyyy-mm-dd hh:mm:ss |
+| year | 연도 | yyyy |
+```text
+[저장 예시]
+
+DATE      : 2026-11-30
+TIME      : 15:30:00
+DATETIME  : 2026-11-30 15:30:00
+TIMESTAMP : 2026-11-30 15:30:00
+YEAR      : 2026
+
+⭐ datetime과 timestamp의 차이점
+```
+
+### DATATIME vs TIMESTAMP
+- (1) datatime
+  - 입력된 값을 그대로 저장함
+  - 시간대(Time Zone)에 영향을 받지 않음
+```text
+[입력값]
+2026-11-30 15:00:00
+          |
+          v
+[저장값]
+2026-11-30 15:00:00
+          |
+          v
+[조회값]
+2026-11-30 15:00:00
+```
+- (2) timestamp
+  - 1970-01-01 00:00:00 UTC를 기점으로 지난 시간을 초 단위로 저장함
+  - 조회할 때 설정된 시간대에 맞게 변환됨
+  - 시간대와 연관하여 처리하고자 하는 데이터에 적합함
+
+- 
+| 구분 | DATETIME | TIMESTAMP |
+|------|----------|-----------|
+| 저장 방식 | 입력값 그대로 | UTC 기준 시간 |
+| 시간대 영향 | X | O |
+| 조회 시 시간대 변환 | X | O |
+| 사용 예시 | 생년월일과 시간, 현지 일정 | 로그인 기록, 접속 기록 |
+
+### 현재 날짜 및 시간 자동 설정 ⭐
+```sql
+datetime default current_timestamp
+on update current_timestamp
+```
+```sql
+(1) default current_timestamp
+레코드가 insert될 때 값을 별도로 입력하지 않으면 현재 날짜와 시간을 자동으로 저장함
+
+가입시간 datetime default current_timestamp
+
+
+(2) on update current_timestamp
+레코드의 다른 값이 변경될 때 현재 날짜와 시간으로 자동 갱신함
+
+수정시간 datetime default current_timestamp
+on update current_timestamp
+```
+```sql
+[이해를 위한 추가 SQL 예제]
+
+create table 회원 (
+  회원번호 int auto_increment,
+  이름 varchar(20) not null,
+  가입시간 datetime default current_timestamp,
+  수정시간 datetime default current_timestamp,
+    on update current_timestamp,
+  primary key (회원번호)
+);
+
+INSERT 실행
+2026-11-30 15:00:00
+|  이름  |  가입시간 | 수정시간 |
+| 홍길동 | 15:00:00 | 17:00:00 |
+
+UPDATE 실행
+2026-11-30 17:00:00
+|  이름  |  가입시간 | 수정시간 |
+| 김철수 | 15:00:00 | 17:00:00 |
+
+가입시간은 유지되고 수정시간만 자동 갱신됨
+
+timestamp라고 무조건 자동 갱신되는 것은 아님
+명시적으로 default와 on update를 설정하는 것이 확실함
+```
+
+### 대용량 객체 (LOB)
+- LOB (Large Object)
+  - 이미지, 동영상, 사운드 등 대용량 데이터를 저장하기 위한 데이터 타입
+- BLOC (Binary Large Object)
+  - 대용량 이진 데이터를 저장하기 위한 데이터 타입
+- 
+| 데이터 타입 | 최대 저장 용량 |
+|-------------|---------------|
+| TINYBLOB | 255B |
+| BLOB | 65,535B (약 64KB) |
+| MEDIUMBLOB | 17,777,215B (약 16MB) |
+| LONGBLOB | 4,294,967,295B (약 4GB) |
+  - Oracle : BLOB을 사용
+
+### BINARY, VARBINARY, BLOB 비교 ⭐
+- 
+| 데이터 타입 | 특징 |
+|------------|------|
+| BINARY | 고정 길이 이진 데이터 |
+| VARBINARY | 가변 길이 이진 데이터 | 
+| BLOB | 대용량 이진 데이터 |
+```text
+[이진 데이터]
+      |
+      +-- 고정 길이 : BINARY
+      |
+      +-- 가변 길이 : VARBINARY
+      |
+      +-- 대용량    : BLOB
+                        |
+                        +-- TINYBLOB
+                        +-- BLOB
+                        +-- MEDIUMBLOB
+                        +-- LONGBLOB
+```
+```sql
+[이해를 위한 추가 SQL 예제]
+
+CREATE TABLE 파일 (
+    파일번호 INT AUTO_INCREMENT,
+    파일이름 VARCHAR(100),
+    이미지 BLOB,
+    동영상 LONGBLOB,
+    등록시간 DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (파일번호)
+);
+```
+
+### 이해도 확인 문제
+```text
+[문제 1] 날짜와 시간 데이터 타입 5가지를 작성하시오.
+
+[답]
+
+
+[문제 2] DATETIME과 TIMESTAMP의 차이점을 설명하시오.
+
+[답]
+DATETIME :
+TIMESTAMP :
+
+
+[문제 3] TIMESTAMP가 시간을 저장하는 기준 시점을 작성하시오.
+
+[답]
+
+
+[문제 4] DEFAULT CURRENT_TIMESTAMP의 역할을 설명하시오.
+
+[답]
+
+
+[문제 5] ON UPDATE CURRENT_TIMESTAMP의 역할을 설명하시오.
+
+[답]
+
+
+[문제 6] LOB와 BLOB의 영어 풀네임을 작성하시오.
+
+[답]
+LOB :
+BLOB :
+
+
+[문제 7] BLOB 데이터 타입 4가지를 작성하시오.
+
+[답]
+
+
+[문제 8] 각 데이터 타입의 최대 저장 용량을 작성하시오.
+(근삿값으로 작성 가능)
+
+[답]
+TINYBLOB :
+BLOB :
+MEDIUMBLOB :
+LONGBLOB :
+
+
+[문제 9] BINARY, VARBINARY, BLOB의 차이점을 설명하시오.
+
+[답]
+BINARY :
+VARBINARY :
+BLOB :
+
+
+[문제 10] SQL 작성 문제 : 다음 조건에 맞게 게시글 테이블을 생성하시오.
+| 열 이름 | 데이터 타입 | 제약조건 |
+|--------------------------------|
+| 게시글번호 | INT | 기본키, 자동 증가 |
+|    제목   | VARCHAR(100) | NOT NULL |
+|   이미지  |     BLOB     | 없음 |
+|   작성일  |   DATETIME   | 현재 날짜 및 시간 자동 저장 |
+|   수정일  | DATETIME | 현재 날짜 및 시간 자동 저장 및 갱신 |
+|   조회수  | INT | 부호 없음, 기본값 0 |
