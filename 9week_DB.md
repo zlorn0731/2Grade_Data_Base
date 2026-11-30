@@ -614,4 +614,615 @@ create view 학생정보 as
 [답] 가상 테이블은 어떤 테이블이 존재해야 유도되어 존재 가능
 ```
 
-페이지16 테이블 생성 부분부터 정리 요함
+### 테이블 생성
+- 일반 형식
+```sql
+CREATE TABLE [ IF NOT EXISTS ] 테이블이름
+    ( {열이름 데이터타입 [NOT NULL | NULL] [DEFAULT 값],}+
+      [CONSTRAINT 이름] [PRIMARY KEY (열이름_리스트),]
+      {[CONSTRAINT 이름] [UNIQUE (열이름_리스트),]}*
+      {[CONSTRAINT 이름] [FOREIGN KEY(열이름_리스트)
+          REFERENCES 테이블이름[(열이름_리스트)]
+          [ON DELETE 옵션]
+          [ON UPDATE 옵션],]}*
+      {[CONSTRAINT 이름] [CHECK(조건)]}*
+    );
+```
+- 기호의 의미
+- 
+| 기호 | 의미 |
+|------|------|
+| [] | 생략 가능 |
+| {}+ | 1회 이상 반복 |
+| {}* | 0회 이상 반복 |
+| \| | 여러 항목 중 하나를 선택 |
+  - 위 기호들은 문법을 설명하기 위한 기호이므로 실제 sql문에는 입력하지 않음
+- 각 명령어의 의미
+- 
+| 명령어 | 의미 |
+|--------|------|
+| if not exists | 테이블이 존재하지 않을 경우에만 생성 |
+| not null | null값 허용하지 않음 |
+| null | null값 허용 |
+| default | 기본값 설정 |
+| constraint | 제약조건의 이름 지정 |
+| primary key | 기본키 지정 |
+| unique | 속성 값의 중복 제한 | 
+| foreign key | 외래키 지정 |
+| references | 참조할 테이블 및 열 지정 |
+| on delete | 참조 대상 삭제 시 처리 방법 |
+| on update | 참조 대상 수정 시 처리 방법 | 
+| check | 데이터가 만족해야 하는 조건 지정 |
+
+### not null / null
+```sql
+{열이름 데이터타입} [not  null | null] [default 값],}+
+
+not null : 속성 값으로 null을 가질 수 없음
+null : 속성 값으로 null을 가질 수 있음
+일반 열에서 별도로 명시하지 않으면 null 값이 허용됨
+```
+```sql
+[추가 예제]
+
+create table 학생 (
+  학번 int not null,
+  이름 varchar(20) not null,
+  학과 varchar(30)
+);
+```
+- 
+| 열 이름 | 데이터 타입 | null 허용 여부 |
+|---------|------------|----------------|
+| 학번 | int | 불가능 |
+| 이름 | varchar(20) | 불가능 |
+| 학과 | varchar(30) | 가능 |
+```sql
+insert into 학생
+  values (100, '김철수', null);
+
+실행 성공
+```
+```sql
+insert into 학생
+  values (200, null, '컴퓨터공학과');
+
+실행 실패
+- 이름에 not null 제약조건이 설정되어 있음
+```
+
+### default
+- 속성의 기본값을 설정하는 명령어
+- 데이터를 삽입할 때 해당 열의 값을 생략하면 설정된 기본값이 입력됨
+```sql
+[추가 예제]
+
+create table 학생 (
+  학번 int,
+  이름 varchar(20),
+  학년 int default 1
+);
+```
+```sql
+insert into 학생
+  values (100, '감철수', default);
+```
+- 실행 결과
+- 
+| 학번 | 이름 | 학년 |
+|------|------|------|
+| 100 | 김철수 | 1 |
+```text
+not null : null 값이 들어가지 못하도록 제한
+default : 값을 생략하거나 default를 지정했을 때 사용할 기본값 설정
+```
+
+### primary key(기본키) ⭐
+- 기본키와 개체 무결성 제약조건을 설정하는 명령어
+  - 튜플을 유일하게 식별할 수 있는 키
+  - 중복된 값을 가질 수 없음
+  - null값을 가질 수 없음
+  - 하나의 테이블에는 하나의 기본키만 지정 가능
+  - 여러 속성을 묶어서 하나의 기본키로 지정 가능
+```sql
+[(1) 단일 기본키]
+
+primary key(고객아이디)
+
+
+CREATE TABLE 고객 (
+    고객아이디 VARCHAR(20),
+    고객이름 VARCHAR(20),
+    나이 INT,
+    PRIMARY KEY(고객아이디)
+);
+```
+- 
+| 고객아이디(PK) | 고객이름 | 나이 |
+|----------------|----------|------|
+| apple | 김철수 | 20 |
+| banana | 이영희 | 23 |
+| orange | 박민수 | 25 |
+  - 고객아이디는 중복될 수 없고 null도 될 수 없음
+```sql
+[(2) 복합 기본키]
+
+primary key(주문고객, 주문제품)
+```
+- 
+| 주문고객(PK) | 주문제품(PK) | 수량 |
+|--------------|-------------|------|
+| apple | P001 | 2 |
+| apple | P002 | 3 |
+| banana | P001 | 1 |
+```text
+주문고객과 주문제품을 합쳐서 하나의 기본키로 사용
+
+(apple, P001)  → 가능
+(apple, P002)  → 가능
+(banana, P001) → 가능
+(apple, P001)  → 중복이므로 추가 불가능
+
+기본키가 2개인 것이 아니라 2개의 속성으로 구성된 하나의 기본키
+```
+
+### unique(유일성 제약조건) ⭐
+- 속성 값의 중복을 허용하지 않음
+- null 값을 가질 수 있음
+- 대체키의 유일성을 충족하는데 사용
+```sql
+[추가 예제]
+
+CREATE TABLE 학생 (
+    학번 INT,
+    이름 VARCHAR(20),
+    이메일 VARCHAR(50),
+    PRIMARY KEY(학번),
+    UNIQUE(이메일)
+);
+```
+- 
+| 학번(PK) | 이름 | 이메일(unique) |
+|----------|------|----------------|
+| 100 | 김철수 | a@test.com |
+| 200 | 이영희 | b@test.com | 
+| 300 | 박민수 | null |
+| 400 | 김민수 | null |
+  - MySQL에서는 위와 같이 unique가 지정된 열에 여러 개의 null 값이 존재 가능
+
+### primary key와 unique 비교 ⭐
+- 
+| 구분 | primary key | unique |
+|------|--------------|-------|
+| 중복 허용 | X | X |
+| null 허용 | X | O |
+| 테이블당 지정 개수 | 1개 | 여러 개 가능 |
+| 주요 역할 | 기본키 지정 | 유일성 보장 |
+
+### 이해도 확인 문제
+```text
+[문제 1] NOT NULL과 DEFAULT의 차이점을 설명하시오. ⭕
+
+[답] not null은 null값 지정 불가, default는 값이 없을 경우 기본값 지정
+
+
+[문제 2] PRIMARY KEY와 UNIQUE의 공통점과 차이점을 설명하시오. ⭕
+
+[답] 중복 불가라는 공통점과 PK는 null값 불가 unique는 null값 가능이라는 차이점과 테이블 지정 개수 PK는 1개, unique는 여러 개 가능
+
+
+[문제 3] 하나의 테이블에 PRIMARY KEY를 여러 개 지정할 수 있는가? ❌
+
+[답] 가능하다 하지만 기본키를 속성 여러개로 해서 하나의 기본키인 것이다
+
+[오답 풀이]
+하나의 테이블에 PRIMARY KEY를 여러 개 지정할 수 없다.
+하지만 여러 속성을 묶어서 하나의 기본키로 지정할 수 있다.
+
+
+[문제 4] PRIMARY KEY는 어떤 무결성 제약조건과 관련이 있는가? ⭕
+
+[답] 개체 무결성 제약조건
+
+
+[문제 5] PRIMARY KEY(학번, 과목번호)는 기본키가 2개라는 의미인가? ⭕
+
+[답] 기본키가 2개가 아니라 속성 값 2개를 한 개의 기본키로 지정한 것을 의미
+
+
+[문제  6] sql 작성 문제 : 다음 조건에 맞게 학생 테이블을 생성하시오. ⭕
+| 열 이름 | 데이터 타입 | 제약조건 |
+|--------------------------------|
+|  학번  |     int     |   기본키  |
+|  이름  | varchar(20) | not null |
+|  학년  |     int     |  기본값 1 |
+| 이메일 | varchar(50) |  unique  |
+
+[답]
+create table 학생 (
+  학번 int primary key,
+  이름 varchar(20) not null,
+  학년 int default 1,
+  이메일 varchar(50) unique);
+```
+
+### 테이블 생성 (외래키, check)
+- foreign key(외래키)
+```sql
+{[CONSTRAINT 이름] [FOREIGN KEY(열이름_리스트)
+    REFERENCES 테이블이름[(열이름_리스트)]
+    [ON DELETE 옵션]
+    [ON UPDATE 옵션],]}*
+
+외래키와 참조 무결성 제약조건을 설정
+피참조 테이블의 기본키뿐만 아니라 대체키도 참고 가능
+참조 대상 데이터가 삭제되거나 갱신될 때의 처리 방법을 지정할 수 있음
+```
+```sql
+[이해를 위한 추가 예제]
+
+CREATE TABLE 학생 (
+    학번 INT,
+    이름 VARCHAR(20),
+    PRIMARY KEY(학번)
+);
+
+CREATE TABLE 등록 (
+    학번 INT,
+    과목번호 INT,
+    PRIMARY KEY(학번, 과목번호),
+    FOREIGN KEY(학번) REFERENCES 학생(학번)
+);
+```
+```text
+[학생 릴레이션]
+(학번(PK), 이름)
+   ↑
+   | 참조
+   |
+[등록 릴레이션]
+(학번(PK, FK), 과목번호(PK))
+
+
+FOREIGN KEY(학번)
+→ 현재 테이블의 학번을 외래키로 지정
+
+REFERENCES 학생(학번)
+→ 학생 테이블의 학번을 참조
+
+학생 테이블에 존재하지 않는 학번을 등록 테이블에 입력하면 참조 무결성 제약조건을 위반
+```
+
+### on delete / on update ⭐
+- 
+| 명령어 | 의미 |
+|--------|------|
+| on delete | 참조 대상 튜플이 삭제될 때 처리 방법 |
+| on update | 참조 대상 키 값이 변경될 때 처리 방법 |
+- 처리 옵션 5가지
+- 
+| 옵션 | 의미 |
+|------|------|
+| set null | 외래키 값을 null로 변경 |
+| set default | 외래키 값을 기본값으로 변경 |
+| cascade | 삭제 또는 변경을 연쇄적으로 적용 |
+| restrict | 삭제 또는 변경을 거절 |
+| no action | 참조 무결성을 위반하는 연산을 허용하지 않음 |
+  - MySQL의 innoDB에서는 set default를 지원하지 않으며, no action은 restrict와 동일하게 동작
+
+### on delete set null
+```sql
+foreign key(학번) references 학생(학번)
+  on delete set null
+
+피참조 튜플이 삭제되면 외래키 값을 null로 설정
+```
+- 이해를 위해 외래키에 null이 허용되는 테이블을 가정
+```text
+[on delete set null 실습]
+
+학생 테이블 (피참조 테이블)
+
+| 학번(PK) | 이름 |
+|-----------------|
+|   100   | 김철수 |
+|   200   | 이영희 |
+
+      ↓ on delete set null
+
+등록 테이블 (참조 테이블)
+
+| 등록번호(PK) | 학번(FK) | 과목번호 |
+|----------------------------------|
+|      1      |   100   |   C001   |
+|      2      |   200   |   C002   |
+
+
+[학번 100 삭제 실행 결과]
+
+학생 테이블 (피참조 테이블)
+
+| 학번(PK) | 이름 |
+|-----------------|
+|   200   | 이영희 |
+
+      ↓ on delete set null
+
+등록 테이블 (참조 테이블)
+
+| 등록번호(PK) | 학번(FK) | 과목번호 |
+|----------------------------------|
+|      1      |   null  |   C001   |
+|      2      |   200   |   C002   |
+
+학생 100이 삭제되고 등록 테이블의 외래키 값이 null로 변경됨
+
+ON DELETE SET NULL
+- 피참조 튜플 삭제
+- 참조하는 튜플은 삭제하지 않음
+- 해당 외래키 값만 NULL로 변경
+- 외래키에 NULL 값이 허용되어야 함
+```
+
+### on update cascade
+```sql
+foreign key(학번) references 학생(학번)
+  on update cascade
+```
+- 피참조 테이블의 키 값이 갱신되면 갱신된 값을 외래키에도 연쇄적으로 적용
+```text
+[on update cascade 실습]
+
+학생 테이블 (피참조 테이블)
+
+| 학번(PK) | 이름 |
+|-----------------|
+|   100   | 김철수 |
+|   200   | 이영희 |
+
+      ↓ on update cascade
+
+등록 테이블 (참조 테이블)
+
+| 학번(FK) | 과목번호 |
+|--------------------|
+|   100   |   C001   |
+|   200   |   C002   |
+
+
+[100 → 300 변경]
+
+학생 테이블 (피참조 테이블)
+
+| 학번(PK) | 이름 |
+|-----------------|
+|   300   | 김철수 |
+|   200   | 이영희 |
+
+      ↓ on update cascade
+
+등록 테이블 (참조 테이블)
+
+| 학번(FK) | 과목번호 |
+|--------------------|
+|   300   |   C001   |
+|   200   |   C002   |
+
+학생 테이블의 학번이 변경되면서 등록 테이블의 외래키도 자동 변경
+
+ON UPDATE CASCADE
+학생 테이블의 학번 : 100 → 300
+등록 테이블의 학번 : 100 → 300
+
+참조 대상의 변경 사항을 외래키에도 연쇄적으로 적용
+```
+
+### restrict (기본 옵션) ⭐
+- on delete와 on update를 별도로 명시하지 않으면 restrict와 같은 방식으로 동작
+```sql
+foreign key(학번) references 학생(학번)
+```
+```text
+[학생 테이블]
+학번 100
+    ↑
+    | 참조 중
+    |
+[등록 테이블]
+학번 100
+
+학생 테이블의 학번 100을 삭제하려고 하면?
+→ 등록 테이블에서 참조하고 있으므로 삭제 거절
+
+학생 테이블의 학번 100을 300으로 변경하려고 하면?
+→ 등록 테이블에서 참조하고 있으므로 변경 거절
+```
+
+### check
+```sql
+[기본 형식]
+
+{[constraint 이름] [check(조건)]}*
+
+정확하고 유효한 데이터를 유지하기 위한 데이터 무결정 제약조건
+데이터를 삽입하거나 수정할 때에도 제약조건을 만족해야 함
+```
+```sql
+[예제]
+
+check(재고량 >= 0 and 재고량 <= 10000)
+
+재고량이 0 이상 10000 이하여야 함
+
+
+check(제조업체 = '한빛제과')
+
+제조업체 값은 한빛제과여야 함
+
+
+check(상태 in ('ready', 'running', 'done'))
+
+상태는 지정된 세 가지 값 중 하나여야 함
+
+
+check(종료일 >= 시작일)
+
+종료일은 시작일보다 같거나 늦어야 함
+
+
+성별 char(1) check(성별 in ('M', 'F'))
+
+성별에 M 또는 F값을 허용함
+
+
+단, 위 check 조건들만으로는 null 입력까지 금지하지는 않음
+null을 금지하려면 not null도 지정해야 함
+```
+```sql
+[추가 예제]
+
+CREATE TABLE 학생 (
+    학번 INT PRIMARY KEY,
+    이름 VARCHAR(20),
+    학년 INT,
+    CHECK(학년 >= 1 AND 학년 <= 4)
+);
+
+입력할 학년      실행 결과  
+    1             성공
+    3             성공
+    4             성공 
+    0             실패 
+    5             실패
+```
+
+### 이해도 확인 문제
+- 제약조건 총정리 ⭐
+- 
+| 제약조건 | 역할 |
+|----------|-----|
+| not null | null 값 제한 |
+| default | 기본값 설정 |
+| primary key | 기본키 및 개체 무결성 |
+| unique | 유일성 보장 | 
+| foreign key | 외래키 및 참조 무결성 |
+| check | 데이터 값의 조건 제한 |
+| constraint | 제약조건 이름 지정 |
+
+```text
+[문제 1] FOREIGN KEY는 어떤 무결성 제약조건과 관련이 있는가? ⭕
+
+[답] 참조 무결성
+
+
+[문제 2] FOREIGN KEY와 REFERENCES의 차이점을 설명하시오. △
+
+[답] fk는 외래키, references는 열 지정
+
+[해설]
+foreign key(학번) references 학생(학번)
+
+foreign key : [현재 테이블]에서 외래키로 사용할 열을 지정
+references : [참조할 대상 테이블]과 열을 지정
+
+
+[문제 3] ON DELETE CASCADE와 ON DELETE SET NULL의 차이점을 설명하시오. △
+
+[답] on delete cascade는 삭제 된 것을 연쇄적으로 적용, on delete set null은 삭제한 속성을 null값으로 지정
+
+[해설]
+set null은 삭제한 속성을 null로 지정하는 것이 아님
+삭제된 튜플을 [참조하던 외래키 값]을 null로 변경하는 것
+
+
+[문제 4] ON UPDATE CASCADE의 의미를 설명하시오. ⭕
+
+[답] 값을 변경한 것을 연쇄적으로 적용한다는 의미
+
+
+[문제 5] ON DELETE와 ON UPDATE 옵션을 명시하지 않으면 기본적으로 어떤 방식으로 동작하는가? ⭕
+
+[답] restrict
+
+
+[문제 6] CHECK 제약조건의 역할을 설명하시오. ⭕
+
+[답] check 조건에 충족되는 것들만 적용 가능, 
+
+
+[문제 7] CHECK 제약조건을 이용하여 점수가 0 이상 100 이하가 되도록 SQL문을 작성하시오. ❌
+
+[답] check 점수 >= 0 and <= 100
+
+[오답 풀이]
+check (점수 >= 0 and 점수 <= 100)
+
+틀린 이유 2가지
+- check 조건을 소괄호로 감싸야 함
+- and 뒤에도 비교 대상인 점수를 명시해야 함
+
+
+[문제 8] SQL 작성 문제 : 다음 조건에 맞게 등록 테이블을 생성하시오. ❌
+
+|  열 이름  | 데이터 타입 |       제약조건       |
+|---------------------------------------------|
+|   학번   |   int   | 기본키 구성 속성, 외래키 |
+| 과목번호 | char(6) |     기본키 구성 속성     |
+|   점수   |   int   |      0이상 100이하      |
+- 학번과 과목번호를 복합 기본키로 지정
+- 학번은 학생 테이블의 학번을 참조
+- 참조 대상 삭제 시 cascade 적용
+- 참조 대상 갱신 시 cascade 적용
+
+[답]
+create table 등록 (
+  학번 int foreign key 과목번호,
+  과목번호 char(6) primary key,
+  점수 int <= 0 and >= 100,
+  on delete cascade,
+  on update cascade
+);
+
+[오답 풀이]
+create table 등록 (
+  학번 int,
+  과목번호 char(6),
+  점수 int,
+  primary key(학번, 과목번호),
+  foreign key(학번) references 학생(학번)
+    on delete cascade
+    on update cascade,
+  check (점수 >= 0 and 점수 <= 100)
+);
+
+틀린 부분 하나씩 분석
+
+(1) 복합 기본키 지정
+
+primary key(학번, 과목번호),
+학번과 과목번호를 묶어서 하나의 기본키로 지정해야 함
+
+
+(2) 외래키 지정
+foreign key(학번) references 학생(학번)
+
+foreign key : 등록 테이블의 학번을 외래키로 지정
+references : 학생 테이블의 학번을 참조
+
+
+(3) cascade 지정
+foreign key(학번) references 학생(학번)
+  on delete cascade
+  on update cascade,
+
+on delete와 on update는 외래키에 대한 옵션이므로 중간에 쉼표를 넣으면 안됨
+
+
+(4) check 지정
+점수 int,
+check(점수 >= 0 and 점수 <= 100)
+
+데이터 타입과 check 조건을 지정해야 함
+```
+
+### 오답 확인 문제 부터 필요
